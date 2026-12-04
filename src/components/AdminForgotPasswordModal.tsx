@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, Mail, Key, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, Lock, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { sendEmailAPI } from '../services/api';
-import { saveEmailLogToFirestore, saveStoredAdminPassword } from '../services/firestoreService';
+import { isAuthorizedAdminEmail, saveEmailLogToFirestore, saveStoredAdminPassword } from '../services/firestoreService';
 import { EmailLog } from '../types';
 
 interface AdminForgotPasswordModalProps {
@@ -65,6 +65,13 @@ export const AdminForgotPasswordModal: React.FC<AdminForgotPasswordModalProps> =
     const cleanEmail = adminEmail.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setErrorMessage('Please enter a valid administrator email address.');
+      return;
+    }
+
+    if (!isAuthorizedAdminEmail(cleanEmail)) {
+      setErrorMessage(
+        'Unauthorized email address. Password reset OTP can only be sent to an official District Administrator email.'
+      );
       return;
     }
 

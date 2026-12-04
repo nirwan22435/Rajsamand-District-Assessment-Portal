@@ -13,6 +13,7 @@ import {
   allowMethods,
   globalErrorHandler,
   BadGatewayError,
+  ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
 } from './server/middleware/errorHandler';
@@ -689,6 +690,17 @@ EXTRACTION RULES:
           </div>
         `;
       } else if (type === 'ADMIN_RESET_OTP') {
+        const authorizedServerAdminEmails = new Set([
+          (process.env.ADMIN_EMAIL || 'devkarannirwan01@gmail.com').trim().toLowerCase(),
+          'devkarannirwan01@gmail.com',
+          'admin@rajsamand.gov.in',
+        ]);
+        if (!authorizedServerAdminEmails.has(targetRecipient.toLowerCase())) {
+          throw new ForbiddenError(
+            'Administrator password reset OTP can only be dispatched to an official administrator email address.'
+          );
+        }
+
         const otpCode = sanitizeSingleLine(details?.otpCode || '482910', 16);
         const safeResetUrlHtml = escapeHtml(`${portalUrl}/?login=true&role=ADMIN`);
         subject = sanitizeSingleLine(`Admin Password Reset OTP: ${otpCode} - Rajsamand District Portal`, 180);

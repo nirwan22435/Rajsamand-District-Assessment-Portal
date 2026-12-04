@@ -495,8 +495,68 @@ export async function seedInitialDataIfEmpty(
   }
 }
 
-// Admin Password Storage Helpers & Realtime Sync
+// Authorized Official District Administrator Accounts & Credential Verification
+export const AUTHORIZED_ADMIN_EMAILS: readonly string[] = [
+  'devkarannirwan01@gmail.com',
+  'admin@rajsamand.gov.in',
+];
+
 let inMemoryAdminPassword: string | null = null;
+let inMemoryAuthorizedAdminEmails: Set<string> = new Set(
+  AUTHORIZED_ADMIN_EMAILS.map((e) => e.toLowerCase())
+);
+
+export function getAuthorizedAdminEmails(): string[] {
+  return Array.from(inMemoryAuthorizedAdminEmails);
+}
+
+export function isAuthorizedAdminEmail(email: string): boolean {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return inMemoryAuthorizedAdminEmails.has(normalized);
+}
+
+export function verifyAdminCredentials(
+  email: string,
+  password: string,
+  candidates: Candidate[] = []
+): { valid: boolean; error?: string } {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const normalizedPassword = (password || '').trim();
+
+  if (!normalizedEmail) {
+    return { valid: false, error: 'Please provide an official administrator email address.' };
+  }
+
+  if (!isAuthorizedAdminEmail(normalizedEmail)) {
+    const isRegisteredCandidate = candidates.some(
+      (c) => (c.email || '').trim().toLowerCase() === normalizedEmail
+    );
+    if (isRegisteredCandidate) {
+      return {
+        valid: false,
+        error:
+          'Candidate credentials cannot be used for Administrator login. Please switch to the Candidate Portal tab or sign in using official Administrator credentials.',
+      };
+    }
+    return {
+      valid: false,
+      error:
+        'Unauthorized email address. Only official District Administrator credentials are permitted to sign in here.',
+    };
+  }
+
+  const validPassword = getStoredAdminPassword();
+  if (!normalizedPassword || normalizedPassword !== validPassword) {
+    return {
+      valid: false,
+      error:
+        'Invalid administrator password. Click "Forgot Password?" below to verify your official admin email and reset.',
+    };
+  }
+
+  return { valid: true };
+}
 
 export function getStoredAdminPassword(): string {
   if (inMemoryAdminPassword && inMemoryAdminPassword.trim()) {
@@ -537,15 +597,30 @@ export function subscribeAdminPassword(onPasswordChange: (password: string) => v
     (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        if (data && data.password && typeof data.password === 'string') {
-          const pass = data.password.trim();
-          inMemoryAdminPassword = pass;
-          try {
-            localStorage.setItem('rajsamand_admin_password', pass);
-          } catch (e) {
-            // Ignore
+        if (data) {
+          const nextEmails = new Set(AUTHORIZED_ADMIN_EMAILS.map((e) => e.toLowerCase()));
+          if (typeof data.email === 'string' && data.email.trim()) {
+            nextEmails.add(data.email.trim().toLowerCase());
           }
-          onPasswordChange(pass);
+          if (Array.isArray(data.authorizedEmails)) {
+            for (const entry of data.authorizedEmails) {
+              if (typeof entry === 'string' && entry.trim()) {
+                nextEmails.add(entry.trim().toLowerCase());
+              }
+            }
+          }
+          inMemoryAuthorizedAdminEmails = nextEmails;
+
+          if (data.password && typeof data.password === 'string') {
+            const pass = data.password.trim();
+            inMemoryAdminPassword = pass;
+            try {
+              localStorage.setItem('rajsamand_admin_password', pass);
+            } catch (e) {
+              // Ignore
+            }
+            onPasswordChange(pass);
+          }
         }
       }
     },

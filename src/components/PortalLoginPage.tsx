@@ -18,7 +18,7 @@ import {
   Monitor,
   Smartphone,
 } from 'lucide-react';
-import { getStoredAdminPassword } from '../services/firestoreService';
+import { verifyAdminCredentials } from '../services/firestoreService';
 import { AdminForgotPasswordModal } from './AdminForgotPasswordModal';
 import { PortalLogo } from './PortalLogo';
 import { LiveISTClock } from './LiveISTClock';
@@ -116,14 +116,16 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
       return;
     }
 
-    const validPassword = getStoredAdminPassword();
-    if (adminPassword.trim() === validPassword) {
+    const authResult = verifyAdminCredentials(cleanEmail, adminPassword, candidates);
+    if (authResult.valid) {
       setFailedAttempts(0);
       setLockoutUntil(0);
       onAdminLogin();
     } else {
       recordFailedAttempt();
-      setErrorMessage('Invalid administrator password. Click "Forgot Password?" below to verify email and reset.');
+      setErrorMessage(
+        authResult.error || 'Invalid administrator credentials. Only authorized District Administrators may sign in here.'
+      );
     }
   };
 
@@ -291,6 +293,8 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
               type="button"
               onClick={() => {
                 setSelectedRole('ADMIN');
+                setCandidateIdentifier('');
+                setCandidatePassword('');
                 setErrorMessage(null);
               }}
               className={`py-2.5 rounded-xl transition-all flex items-center justify-center space-x-2 ${
@@ -306,6 +310,8 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
               type="button"
               onClick={() => {
                 setSelectedRole('CANDIDATE');
+                setAdminEmail('');
+                setAdminPassword('');
                 setErrorMessage(null);
               }}
               className={`py-2.5 rounded-xl transition-all flex items-center justify-center space-x-2 ${
@@ -329,14 +335,17 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
 
           {/* Forms */}
           {selectedRole === 'ADMIN' ? (
-            <form onSubmit={handleAdminSubmit} className="space-y-4">
+            <form key="admin-login-form" onSubmit={handleAdminSubmit} className="space-y-4" autoComplete="off">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                <label htmlFor="portal-admin-email" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-emerald-600" />
                   Official Admin Email
                 </label>
                 <input
+                  id="portal-admin-email"
+                  name="admin_email"
                   type="email"
+                  autoComplete="off"
                   required
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
@@ -347,7 +356,7 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <label htmlFor="portal-admin-password" className="block text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-emerald-600" />
                     Admin Password
                   </label>
@@ -360,7 +369,10 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
                   </button>
                 </div>
                 <input
+                  id="portal-admin-password"
+                  name="admin_password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
@@ -379,14 +391,17 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
             </form>
           ) : (
             /* Candidate Login: Registration ID / Email + Password */
-            <form onSubmit={handleCandidateSubmit} className="space-y-4">
+            <form key="candidate-login-form" onSubmit={handleCandidateSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                <label htmlFor="portal-candidate-id" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                   Registration ID / Email Address
                 </label>
                 <input
+                  id="portal-candidate-id"
+                  name="candidate_identifier"
                   type="text"
+                  autoComplete="username"
                   required
                   value={candidateIdentifier}
                   onChange={(e) => setCandidateIdentifier(e.target.value)}
@@ -397,13 +412,16 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
+                <label htmlFor="portal-candidate-password" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                   Candidate Password
                 </label>
                 <div className="relative">
                   <input
+                    id="portal-candidate-password"
+                    name="candidate_password"
                     type={showCandidatePassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={candidatePassword}
                     onChange={(e) => setCandidatePassword(e.target.value)}

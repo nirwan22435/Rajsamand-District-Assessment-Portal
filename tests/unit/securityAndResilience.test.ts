@@ -124,4 +124,51 @@ describe('Unit Tests: Security, Validation, Caching & Load Balancing', () => {
       expect(mapHttpStatusToMessage(503)).toContain('temporarily busy');
     });
   });
+
+  describe('Administrator Credential Isolation', () => {
+    it('rejects candidate emails and unauthorized emails on Administrator login and allows only official admin credentials', async () => {
+      const { verifyAdminCredentials, getStoredAdminPassword, isAuthorizedAdminEmail } = await import(
+        '../../src/services/firestoreService'
+      );
+      const mockCandidates = [
+        {
+          id: 'cand-1',
+          registrationId: 'RJ-2026-101',
+          name: 'Test Candidate',
+          email: 'candidate@rajsamand.gov.in',
+          phone: '9876543210',
+          activeStatus: true,
+          password: 'CandPass@123',
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      const adminPass = getStoredAdminPassword();
+
+      // Candidate email + admin password must fail
+      const candWithAdminPass = verifyAdminCredentials('candidate@rajsamand.gov.in', adminPass, mockCandidates);
+      expect(candWithAdminPass.valid).toBe(false);
+      expect(candWithAdminPass.error).toContain('Candidate credentials cannot be used');
+
+      // Candidate email + candidate password must fail
+      const candWithCandPass = verifyAdminCredentials('candidate@rajsamand.gov.in', 'CandPass@123', mockCandidates);
+      expect(candWithCandPass.valid).toBe(false);
+
+      // Random unauthorized email + admin password must fail
+      const unknownEmail = verifyAdminCredentials('someone@example.com', adminPass, mockCandidates);
+      expect(unknownEmail.valid).toBe(false);
+      expect(unknownEmail.error).toContain('Unauthorized email address');
+
+      // Official admin email + wrong/candidate password must fail
+      const adminWrongPass = verifyAdminCredentials('admin@rajsamand.gov.in', 'CandPass@123', mockCandidates);
+      expect(adminWrongPass.valid).toBe(false);
+
+      // Official admin emails + valid admin password must succeed
+      expect(isAuthorizedAdminEmail('devkarannirwan01@gmail.com')).toBe(true);
+      expect(isAuthorizedAdminEmail('admin@rajsamand.gov.in')).toBe(true);
+      expect(isAuthorizedAdminEmail('candidate@rajsamand.gov.in')).toBe(false);
+      expect(verifyAdminCredentials('admin@rajsamand.gov.in', adminPass, mockCandidates).valid).toBe(true);
+      expect(verifyAdminCredentials('devkarannirwan01@gmail.com', adminPass, mockCandidates).valid).toBe(true);
+    });
+  });
 });

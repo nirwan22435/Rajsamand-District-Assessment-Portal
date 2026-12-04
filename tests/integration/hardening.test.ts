@@ -111,4 +111,20 @@ describe('Integration Tests: Security Headers, HTTP Status Codes, Caching & Load
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toContain('no-store');
   });
+
+  it('rejects ADMIN_RESET_OTP requests for candidate/non-admin emails with 403 Forbidden', async () => {
+    const res = await fetch(`${BASE_URL}/api/send-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'ADMIN_RESET_OTP',
+        simulateOnly: true,
+        candidateEmail: 'candidate.user@rajsamand.gov.in',
+        details: { otpCode: '123456' },
+      }),
+    });
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('FORBIDDEN');
+  });
 });
