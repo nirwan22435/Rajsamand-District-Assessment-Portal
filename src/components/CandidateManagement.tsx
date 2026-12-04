@@ -4,6 +4,7 @@ import { sendEmailAPI } from '../services/api';
 import { CandidateSuccessModal } from './CandidateSuccessModal';
 import { Users, UserPlus, Search, Filter, Mail, Shield, CheckCircle2, XCircle, Key, RefreshCw, Send, AlertCircle, Edit3, Eye, EyeOff, Trash2, Keyboard } from 'lucide-react';
 import { isCandidateRegisteredForTyping, isCandidateTypingOnly } from '../utils/candidateUtils';
+import { sanitizeText, validateEmail, validatePassword } from '../utils/validation';
 
 interface CandidateManagementProps {
   candidates: Candidate[];
@@ -79,17 +80,36 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   // Submit Edit Candidate Handler
   const handleSaveEditedCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingCandidate || !editName || !editEmail) return;
+    if (!editingCandidate) return;
+
+    const cleanName = sanitizeText(editName, 120);
+    const cleanEmail = sanitizeText(editEmail, 254);
+    const cleanPhone = sanitizeText(editPhone, 30);
+    const emailCheck = validateEmail(cleanEmail);
+    const passCheck = validatePassword(editPassword, 4, 128);
+
+    if (!cleanName) {
+      setActionFeedback('Please enter a valid candidate name.');
+      return;
+    }
+    if (!emailCheck.valid) {
+      setActionFeedback(emailCheck.error || 'Please enter a valid candidate email address.');
+      return;
+    }
+    if (!passCheck.valid) {
+      setActionFeedback(passCheck.error || 'Please enter a valid password.');
+      return;
+    }
 
     setIsSubmitting(true);
     setActionFeedback(null);
 
     const updatedCand: Candidate = {
       ...editingCandidate,
-      name: editName,
-      registrationId: editRegId || editingCandidate.registrationId,
-      email: editEmail,
-      phone: editPhone,
+      name: cleanName,
+      registrationId: sanitizeText(editRegId, 40) || editingCandidate.registrationId,
+      email: cleanEmail,
+      phone: cleanPhone,
       password: editPassword,
       activeStatus: editActiveStatus,
       registeredForTyping: editRegisterForTyping,
@@ -159,7 +179,24 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   // Create New Candidate Handler
   const handleCreateCandidate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email) return;
+    const cleanName = sanitizeText(name, 120);
+    const cleanEmail = sanitizeText(email, 254);
+    const cleanPhone = sanitizeText(phone, 30);
+    const emailCheck = validateEmail(cleanEmail);
+    const passCheck = validatePassword(password, 4, 128);
+
+    if (!cleanName) {
+      setActionFeedback('Please enter a valid candidate name.');
+      return;
+    }
+    if (!emailCheck.valid) {
+      setActionFeedback(emailCheck.error || 'Please enter a valid candidate email address.');
+      return;
+    }
+    if (!passCheck.valid) {
+      setActionFeedback(passCheck.error || 'Please enter a valid password.');
+      return;
+    }
 
     setIsSubmitting(true);
     setActionFeedback(null);
@@ -169,9 +206,9 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
     const newCand: Candidate = {
       id: `cand-${Date.now()}`,
       registrationId: newRegistrationId,
-      name,
-      email,
-      phone: phone || '+91 98000 00000',
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone || '+91 98000 00000',
       activeStatus: true,
       registeredModule: registerForTyping ? 'BOTH' : 'ASSESSMENT',
       registeredForTyping: registerForTyping,

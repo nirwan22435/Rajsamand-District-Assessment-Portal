@@ -22,6 +22,7 @@ import { getStoredAdminPassword } from '../services/firestoreService';
 import { AdminForgotPasswordModal } from './AdminForgotPasswordModal';
 import { PortalLogo } from './PortalLogo';
 import { LiveISTClock } from './LiveISTClock';
+import { sanitizeText, validateEmail, validatePassword } from '../utils/validation';
 
 interface PortalLoginPageProps {
   candidates: Candidate[];
@@ -60,6 +61,8 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
   const [candidatePassword, setCandidatePassword] = useState<string>('');
   const [showCandidatePassword, setShowCandidatePassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState<number>(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number>(0);
 
   React.useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -76,19 +79,50 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
     }
   }, [candidates]);
 
+  const checkLoginLockout = (): boolean => {
+    const now = Date.now();
+    if (lockoutUntil > now) {
+      const remainingSec = Math.ceil((lockoutUntil - now) / 1000);
+      setErrorMessage(`Too many failed login attempts. Please wait ${remainingSec} seconds before trying again.`);
+      return true;
+    }
+    return false;
+  };
+
+  const recordFailedAttempt = () => {
+    const nextCount = failedAttempts + 1;
+    setFailedAttempts(nextCount);
+    if (nextCount >= 5) {
+      setLockoutUntil(Date.now() + 30_000);
+      setFailedAttempts(0);
+    }
+  };
+
   const handleAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    if (checkLoginLockout()) return;
 
-    const validPassword = getStoredAdminPassword();
-    if (!adminEmail.trim()) {
-      setErrorMessage('Please provide administrator email address.');
+    const cleanEmail = sanitizeText(adminEmail, 254);
+    const emailValidation = validateEmail(cleanEmail);
+    if (!emailValidation.valid) {
+      setErrorMessage(emailValidation.error || 'Please provide a valid administrator email address.');
       return;
     }
 
+    const passwordValidation = validatePassword(adminPassword.trim(), 4, 128);
+    if (!passwordValidation.valid) {
+      setErrorMessage(passwordValidation.error || 'Please enter your administrator password.');
+      return;
+    }
+
+    const validPassword = getStoredAdminPassword();
     if (adminPassword.trim() === validPassword) {
+      setFailedAttempts(0);
+      setLockoutUntil(0);
       onAdminLogin();
     } else {
+      recordFailedAttempt();
       setErrorMessage('Invalid administrator password. Click "Forgot Password?" below to verify email and reset.');
     }
   };
@@ -96,15 +130,18 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
   const handleCandidateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    if (checkLoginLockout()) return;
 
-    const identifier = candidateIdentifier.trim().toLowerCase();
-    if (!identifier) {
-      setErrorMessage('Please enter your Registration ID or Email Address.');
+    const cleanIdentifier = sanitizeText(candidateIdentifier, 150);
+    const identifier = cleanIdentifier.toLowerCase();
+    if (!identifier || identifier.length < 3) {
+      setErrorMessage('Please enter a valid Registration ID or Email Address.');
       return;
     }
 
-    if (!candidatePassword) {
-      setErrorMessage('Please enter your candidate password.');
+    const passwordValidation = validatePassword(candidatePassword, 3, 128);
+    if (!passwordValidation.valid) {
+      setErrorMessage(passwordValidation.error || 'Please enter your candidate password.');
       return;
     }
 
@@ -117,8 +154,9 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
     );
 
     if (!found) {
+      recordFailedAttempt();
       setErrorMessage(
-        `No registered candidate account found matching "${candidateIdentifier}". Please check your Registration ID or contact District Administrator.`
+        'No registered candidate account found with those details. Please check your Registration ID or contact District Administrator.'
       );
       return;
     }
@@ -131,10 +169,13 @@ export const PortalLoginPage: React.FC<PortalLoginPageProps> = ({
     // Verify candidate password
     const expectedPassword = found.password || 'pass123';
     if (candidatePassword !== expectedPassword) {
+      recordFailedAttempt();
       setErrorMessage('Invalid password. Please enter the correct password set during your registration.');
       return;
     }
 
+    setFailedAttempts(0);
+    setLockoutUntil(0);
     onCandidateLogin(found);
   };
 

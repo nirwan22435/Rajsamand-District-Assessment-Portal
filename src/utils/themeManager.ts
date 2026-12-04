@@ -299,7 +299,7 @@ export function applyThemeToDOM(themeId: string, darkMode: boolean) {
   const bgCard = darkMode ? theme.cardDarkHex : theme.cardLightHex;
   const borderColor = darkMode ? theme.borderDarkHex : theme.borderLightHex;
 
-  styleEl.innerHTML = `
+  styleEl.textContent = `
     body, #root, .app-root-container {
       background-color: ${bgPage} !important;
     }
