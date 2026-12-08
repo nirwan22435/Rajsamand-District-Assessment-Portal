@@ -5,6 +5,11 @@ import { getDetailedWordAnalysis } from './typingUtils';
 import { DEVLYS_010_FONT_BASE64 } from './devlysFontBase64';
 import { convertUnicodeToDevlys } from './devlysConverter';
 import { formatISTDateTime, formatISTDate, formatISTTime } from './dateTimeUtils';
+import {
+  drawSmartPdfText,
+  prepareSmartPdfTextBlock,
+  withUnicodeAutoTable,
+} from './pdfUnicodeRenderer';
 
 export interface SubmissionPdfData {
   candidateName: string;
@@ -75,7 +80,10 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Name: ${data.candidateName}`, 16, y + 14);
+  drawSmartPdfText(doc, `Name: ${data.candidateName}`, 16, y + 14, 82, {
+    fontSizePt: 8.5,
+    colorRgb: [51, 65, 85],
+  });
   doc.text(`Email: ${data.candidateEmail}`, 16, y + 20);
   doc.text(`Reg. ID: ${data.registrationId || 'RJ-CAND-2026'}`, 16, y + 26);
   doc.text(`Submitted On: ${submittedDateStr}`, 16, y + 32);
@@ -92,10 +100,20 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
 
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Test Paper: ${data.testTitle}`, 112, y + 14);
+  drawSmartPdfText(doc, `Test Paper: ${data.testTitle}`, 112, y + 14, 82, {
+    fontSizePt: 8.5,
+    fontWeight: 'bold',
+    colorRgb: [51, 65, 85],
+  });
   if (data.subject) {
-    doc.text(`Subject: ${data.subject}`, 112, y + 20);
+    drawSmartPdfText(doc, `Subject: ${data.subject}`, 112, y + 20, 82, {
+      fontSizePt: 8.5,
+      colorRgb: [51, 65, 85],
+    });
   }
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(51, 65, 85);
   doc.text(`Score Obtained: ${data.scoreObtained} / ${data.totalMarks} Marks`, 112, y + 26);
   doc.text(`Percentage Score: ${data.scorePercentage}%`, 112, y + 32);
 
@@ -180,19 +198,54 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
       const correctLetter = String.fromCharCode(65 + q.correctOptionIndex);
       const correctOptionText = `Option (${correctLetter}): ${q.options[q.correctOptionIndex] || ''}`;
 
-      // Calculate line wrapping and height
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      const qLines = doc.splitTextToSize(`Q${idx + 1}. ${q.questionText}`, cardWidth - 50);
-      const qHeight = Math.max(qLines.length * 4, 5);
+      // Candidate response styling
+      let candBoxBg: [number, number, number] = [248, 250, 252];
+      let candBoxBorder: [number, number, number] = [226, 232, 240];
+      let candBoxTxt: [number, number, number] = [51, 65, 85];
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      const candLines = doc.splitTextToSize(`Candidate Response: ${candidateOptionText}`, cardWidth - 16);
-      const candHeight = Math.max(candLines.length * 3.8, 5.5);
+      if (isAttempted) {
+        if (isCorrect) {
+          candBoxBg = [240, 253, 244];
+          candBoxBorder = [187, 247, 208];
+          candBoxTxt = [22, 101, 52];
+        } else {
+          candBoxBg = [254, 242, 242];
+          candBoxBorder = [254, 202, 202];
+          candBoxTxt = [153, 27, 27];
+        }
+      }
 
-      const corrLines = doc.splitTextToSize(`Correct Response:   ${correctOptionText}`, cardWidth - 16);
-      const corrHeight = Math.max(corrLines.length * 3.8, 5.5);
+      // Prepare multi-language safe text blocks (supports Hindi/Devanagari & all Unicode scripts)
+      const qBlock = prepareSmartPdfTextBlock(doc, `Q${idx + 1}. ${q.questionText}`, cardWidth - 54, {
+        fontSizePt: 8.5,
+        fontWeight: 'bold',
+        colorRgb: [15, 23, 42],
+        minHeightMm: 6,
+        lineHeightMm: 4,
+        verticalPaddingMm: 1.2,
+      });
+
+      const candBlock = prepareSmartPdfTextBlock(doc, `Candidate Response: ${candidateOptionText}`, cardWidth - 14, {
+        fontSizePt: 8,
+        fontWeight: 'normal',
+        colorRgb: candBoxTxt,
+        minHeightMm: 6,
+        lineHeightMm: 3.8,
+        verticalPaddingMm: 2.2,
+      });
+
+      const corrBlock = prepareSmartPdfTextBlock(doc, `Correct Response:   ${correctOptionText}`, cardWidth - 14, {
+        fontSizePt: 8,
+        fontWeight: 'bold',
+        colorRgb: [4, 120, 87],
+        minHeightMm: 6,
+        lineHeightMm: 3.8,
+        verticalPaddingMm: 2.2,
+      });
+
+      const qHeight = qBlock.heightMm;
+      const candHeight = candBlock.heightMm;
+      const corrHeight = corrBlock.heightMm;
 
       const totalCardHeight = 8 + qHeight + candHeight + corrHeight + 4;
 
@@ -213,7 +266,7 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
       doc.setFillColor(252, 253, 255);
       doc.roundedRect(marginX, y, cardWidth, totalCardHeight, 2, 2, 'FD');
 
-      let currentY = y + 6;
+      let currentY = y + 4;
 
       // Status Badge top right
       let badgeBg = [254, 243, 199]; // Amber
@@ -239,46 +292,23 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
       const badgeX = marginX + cardWidth - badgeWidth - 4;
       doc.setFillColor(badgeBg[0], badgeBg[1], badgeBg[2]);
       doc.setDrawColor(badgeBorderClr[0], badgeBorderClr[1], badgeBorderClr[2]);
-      doc.roundedRect(badgeX, currentY - 2, badgeWidth, 6, 1.5, 1.5, 'FD');
+      doc.roundedRect(badgeX, currentY, badgeWidth, 6, 1.5, 1.5, 'FD');
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
       doc.setTextColor(badgeTextClr[0], badgeTextClr[1], badgeTextClr[2]);
-      doc.text(badgeLabel, badgeX + badgeWidth / 2, currentY + 2, { align: 'center' });
+      doc.text(badgeLabel, badgeX + badgeWidth / 2, currentY + 4, { align: 'center' });
 
       // Question Stem
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(qLines, marginX + 4, currentY + 1);
+      qBlock.draw(marginX + 4, currentY);
 
-      currentY += qHeight + 3;
+      currentY += qHeight + 2.5;
 
       // Candidate Response Box
-      let candBoxBg = [248, 250, 252];
-      let candBoxBorder = [226, 232, 240];
-      let candBoxTxt = [51, 65, 85];
-
-      if (isAttempted) {
-        if (isCorrect) {
-          candBoxBg = [240, 253, 244];
-          candBoxBorder = [187, 247, 208];
-          candBoxTxt = [22, 101, 52];
-        } else {
-          candBoxBg = [254, 242, 242];
-          candBoxBorder = [254, 202, 202];
-          candBoxTxt = [153, 27, 27];
-        }
-      }
-
       doc.setFillColor(candBoxBg[0], candBoxBg[1], candBoxBg[2]);
       doc.setDrawColor(candBoxBorder[0], candBoxBorder[1], candBoxBorder[2]);
       doc.roundedRect(marginX + 4, currentY, cardWidth - 8, candHeight, 1.5, 1.5, 'FD');
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(candBoxTxt[0], candBoxTxt[1], candBoxTxt[2]);
-      doc.text(candLines, marginX + 7, currentY + 3.8);
+      candBlock.draw(marginX + 7, currentY);
 
       currentY += candHeight + 2;
 
@@ -286,11 +316,7 @@ export function createSubmissionPdfDocument(data: SubmissionPdfData): jsPDF {
       doc.setFillColor(236, 253, 245);
       doc.setDrawColor(167, 243, 208);
       doc.roundedRect(marginX + 4, currentY, cardWidth - 8, corrHeight, 1.5, 1.5, 'FD');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(4, 120, 87);
-      doc.text(corrLines, marginX + 7, currentY + 3.8);
+      corrBlock.draw(marginX + 7, currentY);
 
       y += totalCardHeight + 4;
     });
@@ -378,15 +404,19 @@ export function createTestSummaryPdfDocument(data: TestSummaryPdfData): jsPDF {
   doc.setFillColor(248, 250, 252);
   doc.roundedRect(12, y, 186, 28, 3, 3, 'FD');
 
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.text(`Test Title: ${test.title}`, 16, y + 7);
+  drawSmartPdfText(doc, `Test Title: ${test.title}`, 16, y + 7, 178, {
+    fontSizePt: 11,
+    fontWeight: 'bold',
+    colorRgb: [15, 23, 42],
+  });
 
+  drawSmartPdfText(doc, `Subject: ${test.subject}`, 16, y + 14, 88, {
+    fontSizePt: 8.5,
+    colorRgb: [51, 65, 85],
+  });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Subject: ${test.subject}`, 16, y + 14);
   doc.text(`Total MCQs: ${test.questions.length}`, 16, y + 20);
 
   doc.text(`Total Marks: ${test.totalMarks}`, 108, y + 14);
@@ -455,25 +485,29 @@ export function createTestSummaryPdfDocument(data: TestSummaryPdfData): jsPDF {
     ];
   });
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 12, right: 12 },
-    head: [['Rank', 'Candidate Name', 'Registration ID', 'Score', 'Percentage', 'Time Taken', 'Result']],
-    body: rankedRows.length > 0 ? rankedRows : [['-', 'No submissions recorded yet', '-', '-', '-', '-', '-']],
-    theme: 'striped',
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 8,
-      halign: 'center',
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 8,
-      halign: 'center',
-    },
-  });
+  autoTable(
+    doc,
+    withUnicodeAutoTable(doc, {
+      startY: y,
+      margin: { left: 12, right: 12 },
+      head: [['Rank', 'Candidate Name', 'Registration ID', 'Score', 'Percentage', 'Time Taken', 'Result']],
+      body: rankedRows.length > 0 ? rankedRows : [['-', 'No submissions recorded yet', '-', '-', '-', '-', '-']],
+      theme: 'striped',
+      rowPageBreak: 'avoid',
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'center',
+      },
+      bodyStyles: {
+        textColor: [30, 41, 59],
+        fontSize: 8,
+        halign: 'center',
+      },
+    })
+  );
 
   // @ts-ignore
   y = doc.lastAutoTable.finalY + 10;
@@ -510,30 +544,35 @@ export function createTestSummaryPdfDocument(data: TestSummaryPdfData): jsPDF {
     ];
   });
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 12, right: 12 },
-    head: [['#', 'Question Text', 'Correct Choice', 'Accuracy Rate']],
-    body: questionRows,
-    theme: 'grid',
-    headStyles: {
-      fillColor: [15, 118, 110],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 8,
-      halign: 'left',
-    },
-    columnStyles: {
-      0: { cellWidth: 12, halign: 'center' },
-      1: { cellWidth: 90 },
-      2: { cellWidth: 60 },
-      3: { cellWidth: 24, halign: 'center' },
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 7.5,
-    },
-  });
+  autoTable(
+    doc,
+    withUnicodeAutoTable(doc, {
+      startY: y,
+      margin: { left: 12, right: 12 },
+      head: [['#', 'Question Text', 'Correct Choice', 'Accuracy Rate']],
+      body: questionRows,
+      theme: 'grid',
+      rowPageBreak: 'avoid',
+      headStyles: {
+        fillColor: [15, 118, 110],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'left',
+      },
+      columnStyles: {
+        0: { cellWidth: 12, halign: 'center', valign: 'top' },
+        1: { cellWidth: 90, valign: 'top' },
+        2: { cellWidth: 60, valign: 'top' },
+        3: { cellWidth: 24, halign: 'center', valign: 'top' },
+      },
+      bodyStyles: {
+        textColor: [30, 41, 59],
+        fontSize: 8,
+        cellPadding: 2.2,
+      },
+    })
+  );
 
   // Footer & Page Numbers
   const pageCount = doc.getNumberOfPages();
@@ -680,25 +719,29 @@ export function createCandidateAnalyticsPdfDocument(data: CandidateAnalyticsPdfD
     ];
   });
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 12, right: 12 },
-    head: [['#', 'Test Paper Title', 'Subject', 'MCQs', 'Marks', 'Submissions', 'Avg Score', 'Pass %']],
-    body: testPaperRows.length > 0 ? testPaperRows : [['-', 'No tests published yet', '-', '-', '-', '-', '-', '-']],
-    theme: 'striped',
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 8,
-      halign: 'center',
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 8,
-      halign: 'center',
-    },
-  });
+  autoTable(
+    doc,
+    withUnicodeAutoTable(doc, {
+      startY: y,
+      margin: { left: 12, right: 12 },
+      head: [['#', 'Test Paper Title', 'Subject', 'MCQs', 'Marks', 'Submissions', 'Avg Score', 'Pass %']],
+      body: testPaperRows.length > 0 ? testPaperRows : [['-', 'No tests published yet', '-', '-', '-', '-', '-', '-']],
+      theme: 'striped',
+      rowPageBreak: 'avoid',
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'center',
+      },
+      bodyStyles: {
+        textColor: [30, 41, 59],
+        fontSize: 8,
+        halign: 'center',
+      },
+    })
+  );
 
   // @ts-ignore
   y = doc.lastAutoTable.finalY + 8;
@@ -738,25 +781,29 @@ export function createCandidateAnalyticsPdfDocument(data: CandidateAnalyticsPdfD
     ];
   });
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 12, right: 12 },
-    head: [['#', 'Candidate Name', 'Registration ID', 'Block', 'Tests Taken', 'Highest %', 'Average %', 'Status']],
-    body: candidateRows.length > 0 ? candidateRows : [['-', 'No candidates registered yet', '-', '-', '-', '-', '-', '-']],
-    theme: 'grid',
-    headStyles: {
-      fillColor: [15, 118, 110],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 7.5,
-      halign: 'center',
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 7.5,
-      halign: 'center',
-    },
-  });
+  autoTable(
+    doc,
+    withUnicodeAutoTable(doc, {
+      startY: y,
+      margin: { left: 12, right: 12 },
+      head: [['#', 'Candidate Name', 'Registration ID', 'Block', 'Tests Taken', 'Highest %', 'Average %', 'Status']],
+      body: candidateRows.length > 0 ? candidateRows : [['-', 'No candidates registered yet', '-', '-', '-', '-', '-', '-']],
+      theme: 'grid',
+      rowPageBreak: 'avoid',
+      headStyles: {
+        fillColor: [15, 118, 110],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5,
+        halign: 'center',
+      },
+      bodyStyles: {
+        textColor: [30, 41, 59],
+        fontSize: 7.5,
+        halign: 'center',
+      },
+    })
+  );
 
   // Footer & Page Numbers
   const pageCount = doc.getNumberOfPages();
@@ -861,13 +908,17 @@ export function downloadTypingMeritReportPdf(data: TypingMeritReportPdfData) {
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(12, y, pageWidth - 24, 13, 2, 2, 'FD');
 
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
-  doc.text(
+  drawSmartPdfText(
+    doc,
     `Assessment Title: ${data.testTitle || 'All Typing Tests'}   |   Total Candidates: ${totalAttempts}   |   Qualified: ${qualifiedCount} (${totalAttempts > 0 ? Math.round((qualifiedCount / totalAttempts) * 100) : 0}%)   |   Avg Net Speed: ${avgSpeed} WPM   |   Highest Speed: ${topSpeed} WPM`,
     16,
-    y + 8
+    y + 8,
+    pageWidth - 32,
+    {
+      fontSizePt: 8.5,
+      fontWeight: 'bold',
+      colorRgb: [30, 41, 59],
+    }
   );
 
   y += 18;
@@ -897,62 +948,66 @@ export function downloadTypingMeritReportPdf(data: TypingMeritReportPdfData) {
     ];
   });
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 12, right: 12 },
-    head: [
-      [
-        'S.No.',
-        'Roll No.',
-        'Candidate Name',
-        'Medium',
-        'Exam Date',
-        'Total Words',
-        'Correct',
-        'Incorrect',
-        'Skipped',
-        'Net Speed',
-        'Accuracy',
-        'Merit Status',
+  autoTable(
+    doc,
+    withUnicodeAutoTable(doc, {
+      startY: y,
+      margin: { left: 12, right: 12 },
+      head: [
+        [
+          'S.No.',
+          'Roll No.',
+          'Candidate Name',
+          'Medium',
+          'Exam Date',
+          'Total Words',
+          'Correct',
+          'Incorrect',
+          'Skipped',
+          'Net Speed',
+          'Accuracy',
+          'Merit Status',
+        ],
       ],
-    ],
-    body: tableRows,
-    theme: 'grid',
-    headStyles: {
-      fillColor: [15, 23, 42],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 8,
-      halign: 'center',
-    },
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 24, halign: 'center' },
-      2: { cellWidth: 48 },
-      3: { cellWidth: 26, halign: 'center' },
-      4: { cellWidth: 22, halign: 'center' },
-      5: { cellWidth: 20, halign: 'center' },
-      6: { cellWidth: 18, halign: 'center' },
-      7: { cellWidth: 18, halign: 'center' },
-      8: { cellWidth: 18, halign: 'center' },
-      9: { cellWidth: 24, halign: 'center', fontStyle: 'bold' },
-      10: { cellWidth: 20, halign: 'center' },
-      11: { cellWidth: 26, halign: 'center', fontStyle: 'bold' },
-    },
-    bodyStyles: {
-      textColor: [30, 41, 59],
-      fontSize: 7.5,
-    },
-    didParseCell: function (data) {
-      if (data.column.index === 11 && data.cell.section === 'body') {
-        if (data.cell.raw === 'QUALIFIED') {
-          data.cell.styles.textColor = [16, 185, 129]; // Emerald green
-        } else {
-          data.cell.styles.textColor = [225, 29, 72]; // Rose red
+      body: tableRows,
+      theme: 'grid',
+      rowPageBreak: 'avoid',
+      headStyles: {
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'center',
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 24, halign: 'center' },
+        2: { cellWidth: 48 },
+        3: { cellWidth: 26, halign: 'center' },
+        4: { cellWidth: 22, halign: 'center' },
+        5: { cellWidth: 20, halign: 'center' },
+        6: { cellWidth: 18, halign: 'center' },
+        7: { cellWidth: 18, halign: 'center' },
+        8: { cellWidth: 18, halign: 'center' },
+        9: { cellWidth: 24, halign: 'center', fontStyle: 'bold' },
+        10: { cellWidth: 20, halign: 'center' },
+        11: { cellWidth: 26, halign: 'center', fontStyle: 'bold' },
+      },
+      bodyStyles: {
+        textColor: [30, 41, 59],
+        fontSize: 7.5,
+      },
+      didParseCell: function (cellData) {
+        if (cellData.column.index === 11 && cellData.cell.section === 'body') {
+          if (cellData.cell.raw === 'QUALIFIED') {
+            cellData.cell.styles.textColor = [16, 185, 129]; // Emerald green
+          } else {
+            cellData.cell.styles.textColor = [225, 29, 72]; // Rose red
+          }
         }
-      }
-    },
-  });
+      },
+    })
+  );
 
   // Footer & Page Numbers
   const pageCount = doc.getNumberOfPages();
@@ -1043,10 +1098,13 @@ export function downloadCandidateTypingScorecardPdf(attempt: TypingAttempt, refe
   doc.setFontSize(9.5);
   doc.text('CANDIDATE CREDENTIALS', 16, y + 7);
 
+  drawSmartPdfText(doc, `Name: ${attempt.candidateName || 'Candidate'}`, 16, y + 14, 82, {
+    fontSizePt: 8.5,
+    colorRgb: [51, 65, 85],
+  });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Name: ${attempt.candidateName || 'Candidate'}`, 16, y + 14);
   doc.text(`Roll / Reg No: ${attempt.registrationId || attempt.candidateId || 'N/A'}`, 16, y + 20);
   doc.text(`Email: ${attempt.candidateEmail || 'N/A'}`, 16, y + 26);
   doc.text(`Exam Date: ${examDateFormatted}`, 16, y + 32);
