@@ -11,17 +11,22 @@ export function generateQRCodeSvgUri(text: string, size: number = 220): string {
   return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodedText}&bgcolor=ffffff&color=0b132b&margin=2`;
 }
 
+export const OFFICIAL_PORTAL_URL = 'https://examrajsamand.netlify.app';
+
 export function getPortalMobileUrl(): string {
   if (typeof window !== 'undefined' && window.location && window.location.origin) {
-    // If on Netlify or custom domain, use that exact origin
+    if (
+      window.location.origin.includes('rajsamandassessment.netlify.app') ||
+      window.location.origin.includes('ais-dev-') ||
+      window.location.origin.includes('localhost') ||
+      window.location.origin.includes('127.0.0.1')
+    ) {
+      return OFFICIAL_PORTAL_URL;
+    }
     if (window.location.origin.includes('netlify.app')) {
       return window.location.origin;
     }
-    // If running on dev origin (ais-dev), prefer the user's live Netlify production URL
-    if (window.location.origin.includes('ais-dev-')) {
-      return 'https://rajsamandassessment.netlify.app';
-    }
-    return window.location.origin;
+    return OFFICIAL_PORTAL_URL;
   }
-  return 'https://rajsamandassessment.netlify.app';
+  return OFFICIAL_PORTAL_URL;
 }

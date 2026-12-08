@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, Mail, Key, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, Lock, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { sendEmailAPI } from '../services/api';
+import { OFFICIAL_PORTAL_URL } from '../utils/qrCodeGenerator';
 import { isAuthorizedAdminEmail, saveEmailLogToFirestore, saveStoredAdminPassword } from '../services/firestoreService';
 import { EmailLog } from '../types';
 
@@ -88,7 +89,7 @@ export const AdminForgotPasswordModal: React.FC<AdminForgotPasswordModalProps> =
         candidateName: 'District Administrator',
         details: {
           otpCode: newOtp,
-          portalUrl: window.location.origin,
+          portalUrl: OFFICIAL_PORTAL_URL,
         },
       });
 

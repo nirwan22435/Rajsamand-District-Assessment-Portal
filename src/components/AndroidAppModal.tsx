@@ -177,7 +177,7 @@ export const AndroidAppModal: React.FC<AndroidAppModalProps> = ({
           </p>
           <p className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
             <span>●</span>
-            <span>Target: rajsamandassessment.netlify.app</span>
+            <span>Target: examrajsamand.netlify.app</span>
           </p>
         </div>
 

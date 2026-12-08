@@ -449,6 +449,19 @@ export async function parseTestPaperAPI(params: ParseTestPaperParams) {
   }
 }
 
+const OFFICIAL_EMAIL_PORTAL_URL = 'https://examrajsamand.netlify.app';
+
+function normalizeEmailPortalUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl || !rawUrl.trim()) return undefined;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const suffix = `${parsed.pathname === '/' ? '' : parsed.pathname}${parsed.search}${parsed.hash}`;
+    return `${OFFICIAL_EMAIL_PORTAL_URL}${suffix}`;
+  } catch {
+    return OFFICIAL_EMAIL_PORTAL_URL;
+  }
+}
+
 export async function sendEmailAPI(params: SendEmailParams) {
   const emailCheck = validateEmail(params.candidateEmail);
   if (!emailCheck.valid) {
@@ -461,13 +474,27 @@ export async function sendEmailAPI(params: SendEmailParams) {
     };
   }
 
+  const normalizedParams: SendEmailParams = {
+    ...params,
+    details: {
+      ...(params.details || {}),
+      portalUrl: OFFICIAL_EMAIL_PORTAL_URL,
+      ...(params.details?.portalLoginUrl
+        ? { portalLoginUrl: normalizeEmailPortalUrl(params.details.portalLoginUrl) }
+        : {}),
+      ...(params.details?.attemptUrl
+        ? { attemptUrl: normalizeEmailPortalUrl(params.details.attemptUrl) }
+        : {}),
+    },
+  };
+
   try {
     let response = await fetchWithResilience(
       '/api/send-email',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
+        body: JSON.stringify(normalizedParams),
       },
       { timeoutMs: 20_000, retries: 1 }
     );
@@ -482,7 +509,7 @@ export async function sendEmailAPI(params: SendEmailParams) {
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(params),
+            body: JSON.stringify(normalizedParams),
           },
           { timeoutMs: 15_000, retries: 1 }
         );

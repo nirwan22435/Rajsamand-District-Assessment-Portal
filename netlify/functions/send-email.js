@@ -50,19 +50,33 @@ export const handler = async function (event, context) {
     const password = details.password || 'N/A';
     const block = details.block || 'Rajsamand District HQ';
 
-    // Compute Base & Specific URLs for Links & Buttons
-    const requestHost = event.headers ? (event.headers['x-forwarded-host'] || event.headers.host || event.headers.origin) : '';
-    const protocol = (event.headers && event.headers['x-forwarded-proto']) || 'https';
-    const computedOrigin = requestHost ? (requestHost.startsWith('http') ? requestHost : `${protocol}://${requestHost}`) : '';
-    
-    const baseUrl = details.portalUrl || process.env.APP_URL || process.env.URL || computedOrigin || 'https://rajsamand.gov.in/assessment';
-    
+    // Always use the official portal URL in all outgoing candidate/admin emails
+    const baseUrl = 'https://examrajsamand.netlify.app';
+    const normalizePortalLink = (rawUrl, fallbackPath = '') => {
+      if (typeof rawUrl === 'string' && rawUrl.trim()) {
+        try {
+          const parsed = new URL(rawUrl.trim());
+          const suffix = `${parsed.pathname === '/' ? '' : parsed.pathname}${parsed.search}${parsed.hash}`;
+          return `${baseUrl}${suffix || fallbackPath}`;
+        } catch {
+          // Fall through to fallback
+        }
+      }
+      return `${baseUrl}${fallbackPath}`;
+    };
+
     const testIdParam = details.testId ? `&testId=${encodeURIComponent(details.testId)}` : '';
     const codeParam = details.accessCode ? `&code=${encodeURIComponent(details.accessCode)}` : '';
     const emailParam = candidateEmail ? `&email=${encodeURIComponent(candidateEmail)}` : '';
-    
-    const attemptUrl = details.attemptUrl || `${baseUrl}/?attempt=true${testIdParam}${codeParam}${emailParam}`;
-    const portalLoginUrl = details.portalLoginUrl || `${baseUrl}/?login=true&regId=${encodeURIComponent(registrationId)}`;
+
+    const attemptUrl = normalizePortalLink(
+      details.attemptUrl,
+      `/?attempt=true${testIdParam}${codeParam}${emailParam}`
+    );
+    const portalLoginUrl = normalizePortalLink(
+      details.portalLoginUrl,
+      `/?login=true&regId=${encodeURIComponent(registrationId)}`
+    );
 
     const htmlContent = `
       <!DOCTYPE html>

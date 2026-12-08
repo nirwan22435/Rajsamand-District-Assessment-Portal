@@ -1,25 +1,25 @@
 {
-  "timestamp": "2026-12-08T10:37:11.309Z",
+  "timestamp": "2026-12-08T12:03:29.517Z",
   "targetConcurrency": 100,
   "totalRequests": 400,
   "totalSuccess": 400,
   "totalFailed": 0,
   "overallSuccessRate": 100,
-  "totalDurationMs": 1182,
-  "overallRps": 338.4,
+  "totalDurationMs": 1426,
+  "overallRps": 280.5,
   "memoryUsageMb": {
-    "rss": 191.5,
-    "heapTotal": 52.4,
-    "heapUsed": 27.2
+    "rss": 194.4,
+    "heapTotal": 52.2,
+    "heapUsed": 27.9
   },
   "latencyPercentilesMs": {
-    "min": 26.91,
-    "avg": 177.82,
-    "p50": 171.33,
-    "p90": 329.53,
-    "p95": 394.63,
-    "p99": 402.49,
-    "max": 403.85
+    "min": 14.63,
+    "avg": 212.11,
+    "p50": 190.31,
+    "p90": 405.28,
+    "p95": 499.42,
+    "p99": 515.98,
+    "max": 567.21
   },
   "phases": [
     {
@@ -28,15 +28,15 @@
       "successfulRequests": 100,
       "failedRequests": 0,
       "successRate": 100,
-      "minLatencyMs": 164.77,
-      "maxLatencyMs": 403.85,
-      "avgLatencyMs": 312.15,
-      "p50LatencyMs": 328.06,
-      "p90LatencyMs": 397.31,
-      "p95LatencyMs": 398.62,
-      "p99LatencyMs": 403.54,
-      "requestsPerSecond": 204.1,
-      "durationMs": 490
+      "minLatencyMs": 158.29,
+      "maxLatencyMs": 567.21,
+      "avgLatencyMs": 388.3,
+      "p50LatencyMs": 398.45,
+      "p90LatencyMs": 513.33,
+      "p95LatencyMs": 515.9,
+      "p99LatencyMs": 517.49,
+      "requestsPerSecond": 159.2,
+      "durationMs": 628
     },
     {
       "phaseName": "Desktop Setup Download",
@@ -44,15 +44,15 @@
       "successfulRequests": 100,
       "failedRequests": 0,
       "successRate": 100,
-      "minLatencyMs": 87.57,
-      "maxLatencyMs": 183.25,
-      "avgLatencyMs": 143.32,
-      "p50LatencyMs": 130.25,
-      "p90LatencyMs": 180.53,
-      "p95LatencyMs": 182.04,
-      "p99LatencyMs": 183.01,
-      "requestsPerSecond": 485.4,
-      "durationMs": 206
+      "minLatencyMs": 81.52,
+      "maxLatencyMs": 252.08,
+      "avgLatencyMs": 166.66,
+      "p50LatencyMs": 191.97,
+      "p90LatencyMs": 203.27,
+      "p95LatencyMs": 250.19,
+      "p99LatencyMs": 251.92,
+      "requestsPerSecond": 365,
+      "durationMs": 274
     },
     {
       "phaseName": "Assessment Submission Notification",
@@ -60,15 +60,15 @@
       "successfulRequests": 100,
       "failedRequests": 0,
       "successRate": 100,
-      "minLatencyMs": 107.06,
-      "maxLatencyMs": 193.86,
-      "avgLatencyMs": 135.2,
-      "p50LatencyMs": 116.63,
-      "p90LatencyMs": 189.09,
-      "p95LatencyMs": 191.48,
-      "p99LatencyMs": 193.35,
-      "requestsPerSecond": 460.8,
-      "durationMs": 217
+      "minLatencyMs": 109.29,
+      "maxLatencyMs": 280.65,
+      "avgLatencyMs": 157.86,
+      "p50LatencyMs": 178.41,
+      "p90LatencyMs": 203.79,
+      "p95LatencyMs": 206.43,
+      "p99LatencyMs": 276.09,
+      "requestsPerSecond": 325.7,
+      "durationMs": 307
     },
     {
       "phaseName": "Synchronized Burst Barrier",
@@ -76,15 +76,15 @@
       "successfulRequests": 100,
       "failedRequests": 0,
       "successRate": 100,
-      "minLatencyMs": 26.91,
-      "maxLatencyMs": 194.16,
-      "avgLatencyMs": 120.61,
-      "p50LatencyMs": 104.03,
-      "p90LatencyMs": 190.91,
-      "p95LatencyMs": 192.24,
-      "p99LatencyMs": 193.88,
-      "requestsPerSecond": 497.5,
-      "durationMs": 201
+      "minLatencyMs": 14.63,
+      "maxLatencyMs": 205.35,
+      "avgLatencyMs": 135.6,
+      "p50LatencyMs": 115.62,
+      "p90LatencyMs": 198.02,
+      "p95LatencyMs": 202.92,
+      "p99LatencyMs": 205.22,
+      "requestsPerSecond": 467.3,
+      "durationMs": 214
     }
   ],
   "slaCheck": {

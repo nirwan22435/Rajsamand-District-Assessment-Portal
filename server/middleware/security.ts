@@ -145,7 +145,7 @@ export function apiCorsMiddleware(req: express.Request, res: express.Response, n
   const allowedOrigins = new Set<string>([
     'http://localhost:3000',
     'http://127.0.0.1:3000',
-    'https://rajsamandassessment.netlify.app',
+    'https://examrajsamand.netlify.app',
   ]);
 
   if (configuredAppUrl) {

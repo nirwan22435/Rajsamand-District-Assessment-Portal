@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
     private ProgressBar mProgressBar;
     private ValueCallback<Uri[]> mFilePathCallback;
     private static final int FILECHOOSER_RESULTCODE = 1001;
-    private static final String DEFAULT_URL = "https://rajsamandassessment.netlify.app/?source=rajsamand_district_app";
+    private static final String DEFAULT_URL = "https://examrajsamand.netlify.app/?source=rajsamand_district_app";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { TestPaper } from '../types';
+import { OFFICIAL_PORTAL_URL } from '../utils/qrCodeGenerator';
 
 interface PublishSuccessModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const PublishSuccessModal: React.FC<PublishSuccessModalProps> = ({
   if (!isOpen || !test) return null;
 
   const code = test.accessCode || `RJ-${test.id.slice(-4).toUpperCase()}`;
-  const attemptUrl = `${window.location.origin}/?attempt=true&testId=${encodeURIComponent(
+  const attemptUrl = `${OFFICIAL_PORTAL_URL}/?attempt=true&testId=${encodeURIComponent(
     test.id
   )}&code=${encodeURIComponent(code)}`;
 

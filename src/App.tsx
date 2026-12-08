@@ -29,6 +29,7 @@ import { isCandidateRegisteredForTyping, isCandidateTypingOnly } from './utils/c
 import { Monitor } from 'lucide-react';
 import { sendEmailAPI } from './services/api';
 import { createSubmissionPdfDocument } from './utils/pdfGenerator';
+import { OFFICIAL_PORTAL_URL } from './utils/qrCodeGenerator';
 import {
   subscribeCandidates,
   subscribeTests,
@@ -322,8 +323,8 @@ export default function App() {
             subject: testToSave.subject,
             duration: testToSave.timeLimitMinutes,
             totalQuestions: testToSave.questions.length,
-            portalUrl: window.location.origin,
-            attemptUrl: `${window.location.origin}/?attempt=true&testId=${encodeURIComponent(testToSave.id)}&code=${encodeURIComponent(testToSave.accessCode)}&email=${encodeURIComponent(cand.email)}`,
+            portalUrl: OFFICIAL_PORTAL_URL,
+            attemptUrl: `${OFFICIAL_PORTAL_URL}/?attempt=true&testId=${encodeURIComponent(testToSave.id)}&code=${encodeURIComponent(testToSave.accessCode)}&email=${encodeURIComponent(cand.email)}`,
           },
         });
 

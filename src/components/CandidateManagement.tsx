@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Candidate, DistrictBlock, EmailLog } from '../types';
 import { sendEmailAPI } from '../services/api';
+import { OFFICIAL_PORTAL_URL } from '../utils/qrCodeGenerator';
 import { CandidateSuccessModal } from './CandidateSuccessModal';
 import { Users, UserPlus, Search, Filter, Mail, Shield, CheckCircle2, XCircle, Key, RefreshCw, Send, AlertCircle, Edit3, Eye, EyeOff, Trash2, Keyboard } from 'lucide-react';
 import { isCandidateRegisteredForTyping, isCandidateTypingOnly } from '../utils/candidateUtils';
@@ -230,8 +231,8 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
           details: {
             registrationId: newRegistrationId,
             password,
-            portalUrl: window.location.origin,
-            portalLoginUrl: `${window.location.origin}/?login=true&regId=${encodeURIComponent(newRegistrationId)}`,
+            portalUrl: OFFICIAL_PORTAL_URL,
+            portalLoginUrl: `${OFFICIAL_PORTAL_URL}/?login=true&regId=${encodeURIComponent(newRegistrationId)}`,
           },
         });
 
@@ -284,8 +285,8 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
         details: {
           registrationId: cand.registrationId || cand.id,
           password: cand.password,
-          portalUrl: window.location.origin,
-          portalLoginUrl: `${window.location.origin}/?login=true&regId=${encodeURIComponent(cand.registrationId || cand.id)}`,
+          portalUrl: OFFICIAL_PORTAL_URL,
+          portalLoginUrl: `${OFFICIAL_PORTAL_URL}/?login=true&regId=${encodeURIComponent(cand.registrationId || cand.id)}`,
         },
       });
 

@@ -17,6 +17,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { Candidate } from '../types';
+import { OFFICIAL_PORTAL_URL } from '../utils/qrCodeGenerator';
 
 interface CandidateSuccessModalProps {
   isOpen: boolean;
@@ -43,7 +44,7 @@ export const CandidateSuccessModal: React.FC<CandidateSuccessModalProps> = ({
 
   const regId = candidate.registrationId || candidate.id;
   const pass = candidate.password || 'Pass@1234';
-  const loginUrl = `${window.location.origin}/?login=true&regId=${encodeURIComponent(regId)}`;
+  const loginUrl = `${OFFICIAL_PORTAL_URL}/?login=true&regId=${encodeURIComponent(regId)}`;
 
   const handleCopyCredentials = () => {
     const textToCopy = `Rajsamand District Candidate Portal Login:\nRegistration ID: ${regId}\nPassword: ${pass}\nPortal Link: ${loginUrl}`;

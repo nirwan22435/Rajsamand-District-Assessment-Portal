@@ -233,7 +233,7 @@ async function startServer() {
     const safeHost = sanitizeHostHeader(req.get('host'), 'localhost:3000');
     const currentUrl = sanitizeHttpUrl(
       process.env.APP_URL || `${safeProto}://${safeHost}`,
-      'https://rajsamandassessment.netlify.app'
+      'https://examrajsamand.netlify.app'
     );
 
     const cacheKey = `exe:${currentUrl}`;
@@ -544,16 +544,21 @@ EXTRACTION RULES:
       const targetRecipient = candidateEmail.trim();
       const safeCandNameHtml = escapeHtml(sanitizeSingleLine(candidateName || 'Candidate', 150));
 
-      const safeProto = req.protocol === 'https' ? 'https' : 'http';
-      const safeHost = sanitizeHostHeader(req.get('host'), '');
-      const requestOrigin = sanitizeHttpUrl(
-        req.headers.origin || (safeHost ? `${safeProto}://${safeHost}` : ''),
-        'https://rajsamand.gov.in/assessment'
-      );
-      const portalUrl = sanitizeHttpUrl(
-        details?.portalUrl || process.env.APP_URL || requestOrigin,
-        'https://rajsamand.gov.in/assessment'
-      );
+      const OFFICIAL_PORTAL_URL = 'https://examrajsamand.netlify.app';
+      const normalizePortalLink = (rawUrl: unknown, fallbackPath = ''): string => {
+        if (typeof rawUrl === 'string' && rawUrl.trim()) {
+          try {
+            const parsed = new URL(rawUrl.trim());
+            const suffix = `${parsed.pathname === '/' ? '' : parsed.pathname}${parsed.search}${parsed.hash}`;
+            return `${OFFICIAL_PORTAL_URL}${suffix || fallbackPath}`;
+          } catch {
+            // Fall through to fallback
+          }
+        }
+        return `${OFFICIAL_PORTAL_URL}${fallbackPath}`;
+      };
+
+      const portalUrl = OFFICIAL_PORTAL_URL;
 
       let subject = 'Rajsamand District Assessment Portal Notification';
       let htmlContent = '';
@@ -561,7 +566,10 @@ EXTRACTION RULES:
       if (type === 'CREDENTIALS') {
         const regIdRaw = sanitizeSingleLine(details?.registrationId || targetRecipient, 80);
         const portalLoginUrl = sanitizeHttpUrl(
-          details?.portalLoginUrl || `${portalUrl}/?login=true&regId=${encodeURIComponent(regIdRaw)}`,
+          normalizePortalLink(
+            details?.portalLoginUrl,
+            `/?login=true&regId=${encodeURIComponent(regIdRaw)}`
+          ),
           portalUrl
         );
         const safeLoginUrlHtml = escapeHtml(portalLoginUrl);
@@ -606,7 +614,10 @@ EXTRACTION RULES:
         const codeParam = details?.accessCode ? `&code=${encodeURIComponent(String(details.accessCode))}` : '';
         const emailParam = `&email=${encodeURIComponent(targetRecipient)}`;
         const testAttemptUrl = sanitizeHttpUrl(
-          details?.attemptUrl || `${portalUrl}/?attempt=true${testIdParam}${codeParam}${emailParam}`,
+          normalizePortalLink(
+            details?.attemptUrl,
+            `/?attempt=true${testIdParam}${codeParam}${emailParam}`
+          ),
           portalUrl
         );
         const safeAttemptUrlHtml = escapeHtml(testAttemptUrl);
